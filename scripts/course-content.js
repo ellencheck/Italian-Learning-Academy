@@ -17,22 +17,24 @@ function sectionForHeading(doc,re){const h=[...doc.querySelectorAll("h2,h3,h4")]
 function sectionText(section,selectors){if(!section)return "";for(const selector of selectors){const nodes=[...section.querySelectorAll(selector)];const texts=nodes.map(n=>clean(n.innerText||n.textContent)).filter(Boolean);if(texts.length)return texts.join("\n\n");}return clean(section.innerText||section.textContent);}
 function lessonTitle(doc,path){return clean(doc.querySelector("main h1")?.textContent||doc.querySelector("h1")?.textContent||path.replace(".html",""));}
 function readLesson(path,html){const doc=new DOMParser().parseFromString(html,"text/html"),title=lessonTitle(doc,path),level=levelOf(path);
-const readingSection=sectionForHeading(doc,/reading|lettura/i);
+const readingSection=sectionForHeading(doc,/reading|lettura/i)||doc.querySelector("#reading,section[id*='reading' i]")||[...doc.querySelectorAll("section")].find(s=>/reading|lettura/i.test(s.querySelector(".kicker")?.textContent||""));
 let reading=sectionText(readingSection,[".a2-dialogue",".dialogue",".story-text",".italian",".reading-text"]);
 if(!reading&&readingSection)reading=clean(readingSection.innerText||readingSection.textContent);
-const dialogueSection=sectionForHeading(doc,/dialogue|dialogo|mini-dialogue/i);
+const dialogueSection=sectionForHeading(doc,/dialogue|dialogo|mini-dialogue/i)||doc.querySelector("#dialogue,section[id*='dialogue' i]")||[...doc.querySelectorAll("section")].find(s=>/dialogue|dialogo/i.test(s.querySelector(".kicker")?.textContent||""));
 let dialogue=sectionText(dialogueSection,[".a2-dialogue",".dialogue",".italian"]);
 if(!dialogue&&dialogueSection)dialogue=clean(dialogueSection.innerText||dialogueSection.textContent);
 if(!dialogue){const dialog=doc.querySelector(".a2-dialogue,.dialogue");if(dialog)dialogue=clean(dialog.innerText||dialog.textContent);}
 if(!reading&&dialogue){reading=dialogue;}
-const vocabSection=sectionForHeading(doc,/vocabulary|vocabolario|useful words|words to notice|key expressions/i);
+if(!dialogue&&reading){dialogue=reading;}
+const readingMarkup=readingSection?readingSection.innerHTML:(reading?"<h2>"+title+"</h2><div class=\"story-text\">"+reading+"</div>":"");
+const vocabSection=sectionForHeading(doc,/vocabulary|vocabolario|useful words|words to notice|key expressions/i)||doc.querySelector("#vocabulary,section[id*='vocabulary' i]")||[...doc.querySelectorAll("section")].find(s=>/vocabulary|vocabolario/i.test(s.querySelector(".kicker")?.textContent||""));
 let rows=[];
 if(vocabSection){rows=[...vocabSection.querySelectorAll("table tr")].map(tr=>[...tr.querySelectorAll("td,th")].map(td=>clean(td.textContent))).filter(r=>r.length>=2&&r[0]&&r[1]);}
 if(!rows.length){const table=doc.querySelector("table.a2-vocab");if(table)rows=[...table.querySelectorAll("tr")].map(tr=>[...tr.querySelectorAll("td,th")].map(td=>clean(td.textContent))).filter(r=>r.length>=2&&r[0]&&r[1]);}
 if(!rows.length&&vocabSection){const chips=[...vocabSection.querySelectorAll(".word-chips span")].map(x=>clean(x.textContent));rows=chips.map(x=>{const p=x.split(/\s+[·—-]\s+/);return [p[0]||"",p.slice(1).join(" — ")||""];}).filter(r=>r[0]);}
 const translation=readingSection?[...readingSection.querySelectorAll("details")].map(d=>clean(d.innerText||d.textContent)).filter(Boolean).join("\n\n"):"";
 const id=doc.querySelector("[data-lesson-assessment]")?.getAttribute("data-lesson-assessment")||path.replace(".html","");
-return {path,title,level,reading,dialogue,rows,translation,id,hasReading:!!reading,hasDialogue:!!dialogue};}
+return {path,title,level,reading,readingMarkup,dialogue,rows,translation,id,hasReading:!!reading,hasDialogue:!!dialogue};}
 let coursePromise;
 async function loadCourse(){if(!coursePromise)coursePromise=(async()=>{const results=[];for(let i=0;i<LESSONS.length;i+=6){const batch=await Promise.all(LESSONS.slice(i,i+6).map(async path=>{try{const response=await fetch(path);if(!response.ok)throw new Error("HTTP "+response.status);return readLesson(path,await response.text());}catch(error){return {path,title:path.replace(".html",""),level:levelOf(path),error:String(error),reading:"",dialogue:"",rows:[],id:path.replace(".html","")};}}));results.push(...batch);}return results;})();return coursePromise;}
 function makeLevelFilter(items,id,label){const wrap=document.createElement("div");wrap.className="story-topline";wrap.style.margin="1rem 0";wrap.innerHTML="<label for='"+id+"'>"+esc(label)+" <select id='"+id+"'><option value='ALL'>All levels</option>"+["A1","A2","B1","B2","C1"].map(l=>"<option value='"+l+"'>"+l+"</option>").join("")+"</select></label><span>"+items.length+" lessons</span>";return wrap;}
