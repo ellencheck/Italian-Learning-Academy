@@ -16,31 +16,72 @@ function saveScore(name,score,total){try{const saved=JSON.parse(localStorage.get
 function sectionForHeading(doc,re){const h=[...doc.querySelectorAll("h2,h3,h4")].find(el=>re.test(clean(el.textContent)));if(!h)return null;return h.closest("section")||h.parentElement;}
 function sectionText(section,selectors){if(!section)return "";for(const selector of selectors){const nodes=[...section.querySelectorAll(selector)];const texts=nodes.map(n=>clean(n.innerText||n.textContent)).filter(Boolean);if(texts.length)return texts.join("\n\n");}return clean(section.innerText||section.textContent);}
 function lessonTitle(doc,path){return clean(doc.querySelector("main h1")?.textContent||doc.querySelector("h1")?.textContent||path.replace(".html",""));}
-function readLesson(path,html){const doc=new DOMParser().parseFromString(html,"text/html"),title=lessonTitle(doc,path),level=levelOf(path);
-const readingSection=sectionForHeading(doc,/reading|lettura/i)||doc.querySelector("#reading,section[id*='reading' i]")||[...doc.querySelectorAll("section")].find(s=>/reading|lettura/i.test(s.querySelector(".kicker")?.textContent||""));
-let reading=sectionText(readingSection,[".a2-dialogue",".dialogue",".story-text",".italian",".reading-text"]);
-if(!reading&&readingSection)reading=clean(readingSection.innerText||readingSection.textContent);
-const dialogueSection=sectionForHeading(doc,/dialogue|dialogo|mini-dialogue/i)||doc.querySelector("#dialogue,section[id*='dialogue' i]")||[...doc.querySelectorAll("section")].find(s=>/dialogue|dialogo/i.test(s.querySelector(".kicker")?.textContent||""));
-let dialogue=sectionText(dialogueSection,[".a2-dialogue",".dialogue",".italian"]);
-if(!dialogue&&dialogueSection)dialogue=clean(dialogueSection.innerText||dialogueSection.textContent);
-if(!dialogue){const dialog=doc.querySelector(".a2-dialogue,.dialogue");if(dialog)dialogue=clean(dialog.innerText||dialog.textContent);}
-if(!reading&&dialogue){reading=dialogue;}
-if(!dialogue&&reading){dialogue=reading;}
-const readingMarkup=readingSection?readingSection.innerHTML:(reading?"<h2>"+title+"</h2><div class=\"story-text\">"+reading+"</div>":"");
-const vocabSection=sectionForHeading(doc,/vocabulary|vocabolario|useful words|words to notice|key expressions/i)||doc.querySelector("#vocabulary,section[id*='vocabulary' i]")||[...doc.querySelectorAll("section")].find(s=>/vocabulary|vocabolario/i.test(s.querySelector(".kicker")?.textContent||""));
+function readLesson(path,html){
+const doc=new DOMParser().parseFromString(html,"text/html"),title=lessonTitle(doc,path),level=levelOf(path);
+const findSection=rx=>sectionForHeading(doc,rx)||[...doc.querySelectorAll("section")].find(s=>rx.test(s.querySelector(".kicker")?.textContent||""));
+const readingSection=findSection(/reading|lettura/i);
+const dialogueSection=findSection(/dialogue|dialogo|mini-dialogue/i);
+const source=readingSection||dialogueSection;
+let passage="";
+if(source){const preferred=source.querySelector(".a2-dialogue,.dialogue,.reading-text,.italian,.story-text");passage=clean(preferred?.innerText||preferred?.textContent||"");}
+if(!passage&&dialogueSection){const preferred=dialogueSection.querySelector(".a2-dialogue,.dialogue,.italian");passage=clean(preferred?.innerText||preferred?.textContent||"");}
+if(!passage){const candidates=[...doc.querySelectorAll(".italian,.dialogue,.a2-dialogue,.example,.example-box")];passage=clean(candidates.map(n=>n.innerText||n.textContent).find(Boolean)||"");}
+if(!passage){const candidates=[...doc.querySelectorAll("p")].map(p=>clean(p.innerText||p.textContent)).filter(t=>t.length>35&&/[àèéìòù]/i.test(t));passage=candidates.slice(0,3).join(" ");}
+const englishNoise=/^(read for|read the text|combine |choose |use |identify |in listening|the goal|the author|write |tell connected|advanced communication|in a real situation|in una situazione reale)/i;
+passage=passage.split(/(?<=[.!?])\s+/).filter(sentence=>!englishNoise.test(sentence.trim())).join(" ").replace(/\s+/g," ").trim();
+const vocabSection=findSection(/vocabulary|vocabolario|useful words|words to notice|key expressions/i);
 let rows=[];
-if(vocabSection){rows=[...vocabSection.querySelectorAll("table tr")].map(tr=>[...tr.querySelectorAll("td,th")].map(td=>clean(td.textContent))).filter(r=>r.length>=2&&r[0]&&r[1]);}
-if(!rows.length){const table=doc.querySelector("table.a2-vocab");if(table)rows=[...table.querySelectorAll("tr")].map(tr=>[...tr.querySelectorAll("td,th")].map(td=>clean(td.textContent))).filter(r=>r.length>=2&&r[0]&&r[1]);}
-if(!rows.length&&vocabSection){const chips=[...vocabSection.querySelectorAll(".word-chips span")].map(x=>clean(x.textContent));rows=chips.map(x=>{const p=x.split(/\s+[·—-]\s+/);return [p[0]||"",p.slice(1).join(" — ")||""];}).filter(r=>r[0]);}
-const translation=readingSection?[...readingSection.querySelectorAll("details")].map(d=>clean(d.innerText||d.textContent)).filter(Boolean).join("\n\n"):"";
+if(vocabSection)rows=[...vocabSection.querySelectorAll("table tr")].map(tr=>[...tr.querySelectorAll("td,th")].map(td=>clean(td.textContent))).filter(r=>r.length>=2&&r[0]&&r[1]);
+if(!rows.length&&vocabSection)rows=[...vocabSection.querySelectorAll(".word-chips span")].map(n=>clean(n.textContent)).map(s=>{const p=s.split(/\s+[·—-]\s+/);return[p[0]||"",p.slice(1).join(" — ")||""];}).filter(r=>r[0]&&r[1]);
 const id=doc.querySelector("[data-lesson-assessment]")?.getAttribute("data-lesson-assessment")||path.replace(".html","");
-return {path,title,level,reading,readingMarkup,dialogue,rows,translation,id,hasReading:!!reading,hasDialogue:!!dialogue};}
+return {path,title,level,reading:passage,rows,id,hasReading:!!passage};
+}
 let coursePromise;
 async function loadCourse(){if(!coursePromise)coursePromise=(async()=>{const results=[];for(let i=0;i<LESSONS.length;i+=6){const batch=await Promise.all(LESSONS.slice(i,i+6).map(async path=>{try{const response=await fetch(path);if(!response.ok)throw new Error("HTTP "+response.status);return readLesson(path,await response.text());}catch(error){return {path,title:path.replace(".html",""),level:levelOf(path),error:String(error),reading:"",dialogue:"",rows:[],id:path.replace(".html","")};}}));results.push(...batch);}return results;})();return coursePromise;}
 function makeLevelFilter(items,id,label){const wrap=document.createElement("div");wrap.className="story-topline";wrap.style.margin="1rem 0";wrap.innerHTML="<label for='"+id+"'>"+esc(label)+" <select id='"+id+"'><option value='ALL'>All levels</option>"+["A1","A2","B1","B2","C1"].map(l=>"<option value='"+l+"'>"+l+"</option>").join("")+"</select></label><span>"+items.length+" lessons</span>";return wrap;}
-async function addReading(){const main=document.querySelector("main");if(!main||!location.pathname.endsWith("reading.html"))return;const items=await loadCourse();const original=main.querySelector(".story-card");const section=document.createElement("section");section.className="course-reading";const title=document.createElement("h2");title.textContent="Read across the course";section.append(title,makeLevelFilter(items,"reading-level","Choose level"));const list=document.createElement("div");list.id="course-reading-list";section.append(list);if(original)original.replaceWith(section);else main.append(section);
-function draw(level){const filtered=items.filter(x=>(level==="ALL"||x.level===level)&&x.reading);list.innerHTML=filtered.map((x,i)=>"<article class='story-card'><div class='story-topline'><span>LEVEL "+esc(x.level)+" · LESSON "+(i+1)+"</span><span>"+esc(x.title)+"</span></div><div class='story-text'>"+(x.readingMarkup||("<p>"+esc(x.reading)+"</p>"))+"</div><a href='"+esc(x.path)+"'>Open original lesson →</a></article>").join("")||"<p>No reading passages found for this level.</p>";}
-$("#reading-level").addEventListener("change",e=>draw(e.target.value));draw("ALL");}
+async function addReading(){
+const main=document.querySelector("main");if(!main||!location.pathname.endsWith("reading.html"))return;
+const items=(await loadCourse()).filter(x=>x.hasReading);
+const bank=window.ITALIAN_ACADEMY_QUIZZES||{};
+const original=main.querySelector(".story-card");
+const section=document.createElement("section");section.className="course-reading";
+section.innerHTML="<div class='reading-intro'><p class='eyebrow'>READ · UNDERSTAND · BUILD YOUR ITALIAN</p><h2>The complete reading library</h2><p>Read an Italian text, explore its English translation and vocabulary, then check your understanding. Choose your CEFR level and work through the course.</p><label for='reading-level'>Course level <select id='reading-level'><option value='ALL'>All levels · A1–C1</option>"+["A1","A2","B1","B2","C1"].map(l=>"<option value='"+l+"'>"+l+"</option>").join("")+"</select></label><span class='reading-count'>"+items.length+" reading selections</span></div><div id='course-reading-list'></div>";
+if(original)original.replaceWith(section);else main.append(section);
+const list=$("#course-reading-list");
+const translationCacheKey="italianAcademyReadingTranslations";
+function cacheRead(){try{return JSON.parse(localStorage.getItem(translationCacheKey)||"{}");}catch(e){return {};}}
+function cacheWrite(data){try{localStorage.setItem(translationCacheKey,JSON.stringify(data));}catch(e){}}
+function renderQuestion(q,index){return "<div class='reading-question' data-question='"+index+"'><p><strong>"+(index+1)+". "+esc(q[0])+"</strong></p><div class='reading-options'>"+q[1].map((option,i)=>"<label><input type='radio' name='reading-q-"+index+"' value='"+i+"'> "+esc(option)+"</label>").join("")+"</div><button class='action-button secondary reading-check' type='button'>Check answer</button><p class='reading-feedback' aria-live='polite'></p></div>";}
+function draw(level){
+const filtered=items.filter(x=>level==="ALL"||x.level===level);
+list.innerHTML=filtered.map((x,index)=>{
+const quiz=bank[x.id],questions=Array.isArray(quiz?.items)?quiz.items:[];
+const vocab=x.rows.slice(0,12);
+return "<article class='story-card course-reading-card' data-reading-id='"+esc(x.id)+"'><div class='story-topline'><span>"+esc(x.level)+" · READING "+String(index+1).padStart(2,"0")+"</span><span>"+esc(x.title)+"</span></div><h2>"+esc(x.title)+"</h2><div class='reading-section-label'>01 · TESTO ITALIANO</div><div class='story-text reading-passage' lang='it'>"+esc(x.reading)+"</div><div class='reading-translation'><button type='button' class='action-button secondary reading-translate'>Show English translation</button><div class='reading-translation-output' hidden aria-live='polite'></div></div>"+(vocab.length?"<section class='story-vocabulary'><h3>02 · Vocabulary support / Vocabolario</h3><p>Review the key words before answering the questions.</p><div class='reading-vocab-list'>"+vocab.map(r=>"<div><strong>"+esc(r[0])+"</strong><span>"+esc(r[1])+"</span></div>").join("")+"</div></section>":"<section class='story-vocabulary'><h3>02 · Vocabulary support / Vocabolario</h3><p>Open the lesson to review its key vocabulary.</p></section>")+(questions.length?"<section class='story-questions'><h3>03 · Check your understanding</h3><p>Answer the questions connected with this lesson. Your answers are checked immediately.</p>"+questions.map((q,i)=>renderQuestion(q,i)).join("")+"</section>":"<section class='story-questions'><h3>03 · Check your understanding</h3><p>Review the original lesson for its comprehension activities.</p></section>")+"<a class='reading-source-link' href='"+esc(x.path)+"'>Study the complete lesson →</a></article>";
+}).join("")||"<p>No reading passages are currently available for this level.</p>";
+list.querySelectorAll(".reading-translate").forEach(button=>button.addEventListener("click",async()=>{
+const card=button.closest(".course-reading-card"),id=card.dataset.readingId,item=filtered.find(x=>x.id===id),output=card.querySelector(".reading-translation-output"),cache=cacheRead();
+if(cache[id]){output.textContent=cache[id];output.hidden=false;button.textContent="Hide English translation";button.onclick=()=>{output.hidden=!output.hidden;button.textContent=output.hidden?"Show English translation":"Hide English translation";};return;}
+button.disabled=true;button.textContent="Translating…";output.hidden=false;output.textContent="Preparing the English translation…";
+try{
+const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(item.reading.slice(0,4500))+"&langpair=it|en";
+const response=await fetch(url);if(!response.ok)throw new Error("Translation service unavailable");
+const data=await response.json(),translated=data?.responseData?.translatedText;
+if(!translated||data.responseStatus!==200)throw new Error("No translation returned");
+const safe=String(translated).replace(/&amp;/g,"&").replace(/&#39;/g,"'");cache[id]=safe;cacheWrite(cache);output.textContent=safe;button.textContent="Hide English translation";button.disabled=false;button.onclick=()=>{output.hidden=!output.hidden;button.textContent=output.hidden?"Show English translation":"Hide English translation";};
+}catch(error){output.textContent="The online translation service is temporarily unavailable. You can still use the bilingual vocabulary and open the original lesson.";button.textContent="Try English translation again";button.disabled=false;}
+}));
+list.querySelectorAll(".reading-check").forEach(button=>button.addEventListener("click",()=>{
+const qbox=button.closest(".reading-question"),q=questionsFor(qbox,filtered,bank);
+if(!q)return;const selected=qbox.querySelector("input:checked"),feedback=qbox.querySelector(".reading-feedback");
+if(!selected){feedback.textContent="Please choose an answer first.";return;}
+const correct=Number(selected.value)===q[2];feedback.textContent=(correct?"Correct. ":"Not quite. ")+(q[3]||"Review the lesson and try again.");feedback.classList.toggle("is-correct",correct);feedback.classList.toggle("is-incorrect",!correct);
+qbox.querySelectorAll("input").forEach(input=>input.disabled=true);button.disabled=true;button.textContent=correct?"Correct":"Answered";
+}));
+}
+function questionsFor(qbox,filtered,bank){const card=qbox.closest(".course-reading-card"),item=filtered.find(x=>x.id===card.dataset.readingId),questions=bank[item?.id]?.items||[];return questions[Number(qbox.dataset.question)];}
+$("#reading-level").addEventListener("change",e=>draw(e.target.value));draw("ALL");
+}
 async function addListening(){const main=document.querySelector("main");if(!main||!location.pathname.endsWith("listening.html"))return;const items=await loadCourse();const original=main.querySelector(".listening-card");const section=document.createElement("section");section.className="course-listening";const title=document.createElement("h2");title.textContent="Listen to dialogues from the course";section.append(title,makeLevelFilter(items,"listening-level","Choose level"));const list=document.createElement("div");list.id="course-listening-list";section.append(list);if(original)original.replaceWith(section);else main.append(section);
 function draw(level){const filtered=items.filter(x=>(level==="ALL"||x.level===level)&&x.dialogue);list.innerHTML=filtered.map((x,i)=>"<article class='listening-card'><div class='sound-wave' aria-hidden='true'>♪ ♫ ♪ ♫ ♪</div><span class='eyebrow'>"+esc(x.level)+" · "+esc(x.title)+"</span><h2>"+esc(x.title)+"</h2><p class='listening-phrase'>"+esc(x.dialogue)+"</p><div class='audio-controls'><button class='action-button' type='button' data-course-play='"+i+"'>▶ Play Italian audio</button><button class='action-button secondary' type='button' data-course-stop>■ Stop</button></div><p class='notice'>Italian voice generated by your browser.</p><a href='"+esc(x.path)+"'>Open original lesson →</a></article>").join("")||"<p>No dialogue texts found for this level.</p>";
 list.querySelectorAll("[data-course-play]").forEach(button=>button.addEventListener("click",()=>{if(!("speechSynthesis"in window)){alert("Speech synthesis is not supported in this browser.");return;}speechSynthesis.cancel();const item=filtered[Number(button.dataset.coursePlay)],utterance=new SpeechSynthesisUtterance(item.dialogue);utterance.lang="it-IT";utterance.rate=.85;speechSynthesis.speak(utterance);}));list.querySelectorAll("[data-course-stop]").forEach(button=>button.addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel();}));}
