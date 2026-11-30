@@ -53,6 +53,7 @@ function initAssessment(box) {
   }
   drawQuestion();
 }
+window.ITALIAN_ACADEMY_QUIZZES = Object.assign({}, quizzes, a2Quizzes, advancedQuizzes);
 document.querySelectorAll("[data-lesson-assessment]").forEach(initAssessment);
 renderDashboard();
 })();
