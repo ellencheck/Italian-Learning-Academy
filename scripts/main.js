@@ -322,3 +322,13 @@ if (card) {
 }
 
 renderProgress();
+
+
+// Load the shared lesson map on every page that uses the main site script.
+// The map script checks for a lesson page and leaves existing custom maps untouched.
+if (/^(lesson-|a2-|b1-|b2-|c1-)/.test(location.pathname.split("/").pop() || "")) {
+  const lessonMapScript = document.createElement("script");
+  lessonMapScript.src = "scripts/lesson-map.js";
+  lessonMapScript.async = false;
+  document.head.appendChild(lessonMapScript);
+}
