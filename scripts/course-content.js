@@ -76,7 +76,7 @@ const qbox=button.closest(".reading-question"),q=questionsFor(qbox,filtered,bank
 if(!q)return;const selected=qbox.querySelector("input:checked"),feedback=qbox.querySelector(".reading-feedback");
 if(!selected){feedback.textContent="Please choose an answer first.";return;}
 const correct=Number(selected.value)===q[2];feedback.textContent=(correct?"Correct. ":"Not quite. ")+(q[3]||"Review the lesson and try again.");feedback.classList.toggle("is-correct",correct);feedback.classList.toggle("is-incorrect",!correct);
-qbox.querySelectorAll("input").forEach(input=>input.disabled=true);button.disabled=true;button.textContent=correct?"Correct":"Answered";
+qbox.querySelectorAll("input").forEach(input=>input.disabled=true);button.disabled=true;button.textContent=correct?"Correct":"Answered";const card=qbox.closest(".course-reading-card"),allQuestions=[...card.querySelectorAll(".reading-question")],done=allQuestions.filter(node=>node.querySelector("input:disabled"));if(done.length===allQuestions.length){const total=allQuestions.length,score=allQuestions.filter(node=>node.querySelector(".reading-feedback.is-correct")).length;saveScore("Reading · "+card.querySelector("h2").textContent,score,total);const summary=document.createElement("p");summary.className="reading-result";summary.textContent="Reading completed: "+score+" / "+total+" correct. Your result has been saved in Progress.";card.querySelector(".story-questions").append(summary);}
 }));
 }
 function questionsFor(qbox,filtered,bank){const card=qbox.closest(".course-reading-card"),item=filtered.find(x=>x.id===card.dataset.readingId),questions=bank[item?.id]?.items||[];return questions[Number(qbox.dataset.question)];}
