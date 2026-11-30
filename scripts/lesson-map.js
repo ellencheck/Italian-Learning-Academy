@@ -1,5 +1,5 @@
 "use strict";
-document.addEventListener("DOMContentLoaded",()=>{
+const buildLessonMap=()=>{
  const main=document.querySelector("main");
  if(!main||main.querySelector(".lesson-sidebar,.article-nav,.auto-lesson-map"))return;
  const hero=main.querySelector(".lesson-hero,.a2-hero,.article-hero");
