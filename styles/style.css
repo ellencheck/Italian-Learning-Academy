@@ -387,3 +387,30 @@ body.home-page{margin:0!important;background:#f7f1e8!important;color:#203b32!imp
 .a2-navigation{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.5rem 0}
 .a2-navigation a,.a2-back{color:#174c3c;font-weight:700}
 @media(max-width:650px){.a2-lesson{padding:.75rem}.a2-panel{padding:1rem}}
+
+
+/* Unified course reading library */
+.reading-intro{max-width:900px;margin:0 auto 2rem;padding:1.5rem 0}
+.reading-intro h2{font-size:clamp(1.7rem,4vw,2.4rem);margin:.35rem 0}
+.reading-intro>p:not(.eyebrow){max-width:720px;color:var(--muted);line-height:1.7}
+.reading-intro label{display:inline-flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-top:1rem;font-weight:700;color:var(--green)}
+.reading-intro select{border:1px solid var(--line);border-radius:10px;padding:.65rem .85rem;background:var(--paper);color:var(--green);font:inherit}
+.reading-count{display:inline-block;margin-left:1rem;color:var(--muted);font-size:.85rem}
+.reading-section-label{margin:1.2rem 0 .5rem;color:var(--coral);font-size:.72rem;font-weight:800;letter-spacing:.12em}
+.reading-passage{white-space:normal;color:var(--green);font-size:1.12rem;line-height:2}
+.reading-translation{margin:1.1rem 0}
+.reading-translation-output{margin-top:.8rem;padding:1rem 1.15rem;border-left:3px solid var(--coral);border-radius:0 12px 12px 0;background:#f5f1e8;line-height:1.8;color:#4f6256;white-space:pre-wrap}
+.reading-vocab-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.reading-vocab-list>div{display:flex;justify-content:space-between;gap:.7rem;padding:.7rem .85rem;border-radius:10px;background:#eef4ee}
+.reading-vocab-list strong{color:var(--green)}
+.reading-vocab-list span{color:#68766d;text-align:right}
+.reading-question{padding:.85rem 0;border-top:1px solid var(--line)}
+.reading-question>p:first-child{margin:.1rem 0 .7rem}
+.reading-options{display:grid;gap:.45rem}
+.reading-options label{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .75rem;background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.reading-options input{width:auto;margin:.2rem 0 0;accent-color:var(--green)}
+.reading-check{margin-top:.7rem}
+.reading-feedback{min-height:1.3rem;margin:.55rem 0 0;font-size:.9rem;font-weight:700;color:#9b5c42}
+.reading-feedback.is-correct{color:var(--green)}
+.reading-source-link{display:inline-block;margin-top:1rem;color:var(--green);font-weight:800}
+@media(max-width:600px){.reading-vocab-list{grid-template-columns:1fr}.reading-count{display:block;margin:.7rem 0 0}.reading-vocab-list span{text-align:left}}
