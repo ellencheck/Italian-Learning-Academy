@@ -336,3 +336,30 @@ body.home-page{margin:0!important;background:#f7f1e8!important;color:#203b32!imp
   }
   .home-page .home-shortcuts-secondary .shortcut-card:last-child{grid-column:1/-1}
 }
+
+/* Interactive lesson assessments */
+.lesson-assessment{margin:1.25rem 0 1.5rem;padding:clamp(1.2rem,3vw,2rem);background:#fff;border:1px solid var(--line,#ddd);border-radius:20px;box-shadow:0 8px 24px rgba(23,76,60,.06)}
+.lesson-assessment .assessment-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.lesson-assessment .assessment-heading h2{margin:.1rem 0 .5rem}
+.assessment-count{flex:none;background:#e7efe8;color:#174c3c;padding:.45rem .75rem;border-radius:999px;font-weight:800}
+.assessment-progress{height:7px;background:#edf0eb;border-radius:99px;overflow:hidden;margin:1rem 0 1.4rem}
+.assessment-progress span{display:block;height:100%;background:#d96b50;transition:width .2s}
+.assessment-question{font-size:1.15rem;font-weight:750;color:#25372d;margin:1.2rem 0}
+.assessment-options{display:grid;gap:.65rem}
+.assessment-option{display:flex;align-items:center;gap:.75rem;padding:.85rem 1rem;border:1px solid var(--line,#ddd);border-radius:12px;cursor:pointer;background:#fcfbf7}
+.assessment-option:has(input:checked){border-color:#174c3c;background:#edf4ee}
+.assessment-option input{accent-color:#174c3c;width:18px;height:18px;flex:none}
+.assessment-feedback{min-height:1.5em;margin:1rem 0 .5rem;font-weight:650}
+.assessment-feedback.is-correct{color:#174c3c}.assessment-feedback.is-incorrect{color:#b65a43}
+.assessment-final-score{font-size:3rem;line-height:1.1;font-weight:850;color:#174c3c;margin:1rem 0}
+.assessment-final-score span{font-size:1.3rem;color:#7b867d}
+.assessment-summary,.assessment-save{max-width:680px}
+.assessment-progress-link{display:inline-block;margin-left:1rem;color:#174c3c;font-weight:700}
+.assessment-empty{color:#6a756d}
+.lesson-result-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line,#ddd)}
+.lesson-result-row:last-child{border-bottom:0}
+.lesson-result-row strong,.lesson-result-row small{display:block}
+.lesson-result-row small{font-size:.82rem;color:#758077;margin-top:.2rem}
+.lesson-result-score{text-align:right;font-weight:800;color:#174c3c}
+.lesson-result-score small{font-weight:600}
+@media(max-width:650px){.lesson-assessment .assessment-heading{flex-direction:column}.assessment-progress-link{display:block;margin:1rem 0 0}.lesson-result-row{align-items:flex-start}}
