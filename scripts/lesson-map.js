@@ -22,4 +22,5 @@ const buildLessonMap=()=>{
  nodes.forEach(n=>content.append(n));
  layout.append(map,content);
  if(hero&&hero.parentNode===main)hero.after(layout);else main.append(layout);
-});
+};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",buildLessonMap,{once:true});else buildLessonMap();
