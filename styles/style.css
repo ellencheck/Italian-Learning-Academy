@@ -425,5 +425,13 @@ body.home-page{margin:0!important;background:#f7f1e8!important;color:#203b32!imp
 
 
 
-/* Shared sidebar lesson map — matching the original A1 grammar layout */
-.lesson-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:1.25rem;align-items:start;max-width:1120px;margin:1rem auto 2rem;padding:0 1rem}.lesson-sidebar{position:sticky;top:88px;background:var(--paper,#fff);border:1px solid var(--line,#ddd);border-radius:17px;padding:1rem}.lesson-sidebar strong{display:block;margin-bottom:.6rem;color:var(--green,#174c3c)}.lesson-sidebar a{display:block;padding:.4rem .5rem;border-radius:9px;color:#627268;font-size:.83rem;text-decoration:none}.lesson-sidebar a:hover{background:#e8efe5;color:var(--green,#174c3c)}.lesson-main{min-width:0}.lesson-main section{scroll-margin-top:90px}@media(max-width:760px){.lesson-layout{grid-template-columns:1fr}.lesson-sidebar{position:static;display:flex;flex-wrap:wrap;gap:.2rem}.lesson-sidebar strong{width:100%}.lesson-sidebar a{display:inline-block}}
+
+/* Generated lesson maps — same fixed left card and navigation style as the original A1 map */
+.generated-lesson-layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:30px;align-items:start;width:100%;margin:0 auto 2rem;padding:0 10px}
+.generated-lesson-sidebar{position:sticky;top:0;align-self:start;background:var(--paper,#fff);border:1px solid var(--line,#e5e2d9);border-radius:20px;padding:22px 24px;min-height:fit-content}
+.generated-lesson-sidebar strong{display:block;margin:0 0 22px;color:var(--green,#174c3c);font-size:1.35rem;font-weight:750}
+.generated-lesson-sidebar a{display:block;padding:12px 12px;border-radius:9px;color:#627268;font-size:1.08rem;line-height:1.4;text-decoration:none}
+.generated-lesson-sidebar a:hover,.generated-lesson-sidebar a:focus{background:#e8efe5;color:var(--green,#174c3c)}
+.generated-lesson-main{min-width:0}
+.generated-lesson-main>section{scroll-margin-top:18px}
+@media(max-width:900px){.generated-lesson-layout{grid-template-columns:1fr;gap:14px;padding:0 10px}.generated-lesson-sidebar{position:static;display:block}.generated-lesson-sidebar a{padding:8px 10px;font-size:.95rem}}
