@@ -1,7 +1,7 @@
 "use strict";
 
 const STORAGE_KEY = "italianAcademyProgress";
-const DEFAULT_PROGRESS = { completed: [], scores: [] };
+const DEFAULT_PROGRESS = { completed: [], scores: [], lessonResults: {} };
 
 const navToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector(".main-nav");
@@ -18,7 +18,8 @@ function getProgress() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     return {
       completed: Array.isArray(saved?.completed) ? saved.completed : [],
-      scores: Array.isArray(saved?.scores) ? saved.scores : []
+      scores: Array.isArray(saved?.scores) ? saved.scores : [],
+      lessonResults: saved?.lessonResults && typeof saved.lessonResults === "object" ? saved.lessonResults : {}
     };
   } catch (error) {
     console.warn("Progress could not be read from this browser.", error);
