@@ -105,7 +105,80 @@ document.querySelectorAll("[data-complete]").forEach(button => {
     markComplete(activityId);
     button.textContent = "✓ Completed";
     button.disabled = true;
-    renderProgress();
+    
+/* Second external API: REST Countries supplies live structured data about Italy. */
+const ITALY_COUNTRY_API =
+  "https://restcountries.com/v3.1/name/Italy?fullText=true&fields=name,capital,region,subregion,population,area,languages,currencies,timezones,cca2";
+
+const italyFactsGrid = document.querySelector("#italy-facts-grid");
+const italyFactsStatus = document.querySelector("#italy-facts-status");
+const refreshItalyFactsButton = document.querySelector("#refresh-italy-facts");
+
+async function loadItalyFacts() {
+  if (!italyFactsGrid || !italyFactsStatus) return;
+
+  italyFactsStatus.textContent = "Loading country information…";
+  italyFactsGrid.innerHTML = '<p class="italy-facts-placeholder">Loading Italy facts…</p>';
+  if (refreshItalyFactsButton) refreshItalyFactsButton.disabled = true;
+
+  try {
+    const response = await fetch(ITALY_COUNTRY_API, {
+      headers: { Accept: "application/json" }
+    });
+    if (!response.ok) {
+      throw new Error("Country data request failed: " + response.status);
+    }
+
+    const countries = await response.json();
+    if (!Array.isArray(countries) || !countries.length) {
+      throw new Error("The country service returned no matching record.");
+    }
+
+    const italy = countries[0];
+    const languages = Object.values(italy.languages || {}).sort().join(", ") || "Not available";
+    const currencies = Object.values(italy.currencies || {})
+      .map(currency => [currency.name, currency.symbol].filter(Boolean).join(" "))
+      .filter(Boolean)
+      .join(", ") || "Not available";
+
+    /* Each fact is derived from a separate property in the API's JSON country object. */
+    const facts = [
+      { label: "Official name", value: italy.name?.official || "Italy", detail: "Official country name" },
+      { label: "Capital", value: (italy.capital || []).join(", ") || "Not available", detail: "Capital city" },
+      { label: "Region", value: italy.region || "Not available", detail: "Geographic region" },
+      { label: "Subregion", value: italy.subregion || "Not available", detail: "Geographic subregion" },
+      { label: "Population", value: Number.isFinite(italy.population) ? italy.population.toLocaleString() : "Not available", detail: "People" },
+      { label: "Area", value: Number.isFinite(italy.area) ? italy.area.toLocaleString() + " km²" : "Not available", detail: "Square kilometres" },
+      { label: "Languages", value: languages, detail: "Official language data" },
+      { label: "Currency", value: currencies, detail: "National currency" },
+      { label: "Time zones", value: (italy.timezones || []).join(", ") || "Not available", detail: "UTC offsets" },
+      { label: "Country code", value: italy.cca2 || "Not available", detail: "ISO 3166-1 alpha-2" }
+    ];
+
+    italyFactsGrid.innerHTML = facts.map(fact =>
+      '<article class="italy-fact">' +
+        '<span>' + escapeHtml(fact.label) + '</span>' +
+        '<strong>' + escapeHtml(fact.value) + '</strong>' +
+        '<small>' + escapeHtml(fact.detail) + '</small>' +
+      '</article>'
+    ).join("");
+
+    italyFactsStatus.textContent = "Italy facts loaded successfully from REST Countries.";
+  } catch (error) {
+    console.error("Could not load Italy country facts.", error);
+    italyFactsStatus.textContent = "Country information is temporarily unavailable. Please try again.";
+    italyFactsGrid.innerHTML = '<p class="italy-facts-placeholder">The live data could not be loaded. Use the refresh button to try again.</p>';
+  } finally {
+    if (refreshItalyFactsButton) refreshItalyFactsButton.disabled = false;
+  }
+}
+
+if (italyFactsGrid) {
+  refreshItalyFactsButton?.addEventListener("click", loadItalyFacts);
+  loadItalyFacts();
+}
+
+renderProgress();
   });
 });
 
