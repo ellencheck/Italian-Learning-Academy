@@ -425,3 +425,19 @@ body.home-page{margin:0!important;background:#f7f1e8!important;color:#203b32!imp
 
 
 
+
+
+/* Live Italy facts panel: responsive cards, hover lift, and clear loading states. */
+.italy-facts-panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:1.25rem;box-shadow:var(--shadow)}
+.italy-facts-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.italy-facts-toolbar p{margin:0;color:var(--muted);font-size:.9rem}
+.italy-facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:.8rem}
+.italy-fact{min-width:0;background:#f3f6ef;border:1px solid #e1e9dd;border-radius:14px;padding:1rem;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.italy-fact:hover{transform:translateY(-4px);box-shadow:0 9px 20px rgba(23,76,60,.11);border-color:#b8cdb9}
+.italy-fact span,.italy-fact small{display:block;color:var(--muted);font-size:.75rem}
+.italy-fact strong{display:block;margin:.35rem 0;color:var(--green);font-size:1rem;overflow-wrap:anywhere}
+.italy-facts-source{margin:1rem 0 0;color:var(--muted);font-size:.78rem}
+.italy-facts-source a{color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.italy-facts-placeholder{grid-column:1/-1;margin:0;padding:1rem;color:var(--muted);background:#f3f6ef;border-radius:12px}
+#refresh-italy-facts:disabled{opacity:.6;cursor:wait}
+@media(max-width:560px){.italy-facts-toolbar{align-items:flex-start;flex-direction:column}.italy-facts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
