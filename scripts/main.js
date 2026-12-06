@@ -322,9 +322,8 @@ if (card) {
   drawCard();
 }
 
-/* Second external API: REST Countries supplies live structured data about Italy. */
-const ITALY_COUNTRY_API =
-  "https://restcountries.com/v3.1/name/Italy?fullText=true&fields=name,capital,region,subregion,population,area,languages,currencies,timezones,cca2";
+/* Second external API: World Bank country data for Italy (no API key required). */
+const ITALY_COUNTRY_API = "https://api.worldbank.org/v2/country/ITA?format=json";
 
 const italyFactsGrid = document.querySelector("#italy-facts-grid");
 const italyFactsStatus = document.querySelector("#italy-facts-status");
@@ -342,33 +341,27 @@ async function loadItalyFacts() {
       headers: { Accept: "application/json" }
     });
     if (!response.ok) {
-      throw new Error("Country data request failed: " + response.status);
+      throw new Error("World Bank country request failed: " + response.status);
     }
 
-    const countries = await response.json();
-    if (!Array.isArray(countries) || !countries.length) {
-      throw new Error("The country service returned no matching record.");
+    const payload = await response.json();
+    const italy = Array.isArray(payload) && Array.isArray(payload[1]) ? payload[1][0] : null;
+    if (!italy || !italy.name) {
+      throw new Error("The World Bank service returned no Italy country record.");
     }
 
-    const italy = countries[0];
-    const languages = Object.values(italy.languages || {}).sort().join(", ") || "Not available";
-    const currencies = Object.values(italy.currencies || {})
-      .map(currency => [currency.name, currency.symbol].filter(Boolean).join(" "))
-      .filter(Boolean)
-      .join(", ") || "Not available";
-
-    /* Each fact is derived from a separate property in the API's JSON country object. */
+    /* Ten distinct properties are read from the World Bank JSON country object. */
     const facts = [
-      { label: "Official name", value: italy.name?.official || "Italy", detail: "Official country name" },
-      { label: "Capital", value: (italy.capital || []).join(", ") || "Not available", detail: "Capital city" },
-      { label: "Region", value: italy.region || "Not available", detail: "Geographic region" },
-      { label: "Subregion", value: italy.subregion || "Not available", detail: "Geographic subregion" },
-      { label: "Population", value: Number.isFinite(italy.population) ? italy.population.toLocaleString() : "Not available", detail: "People" },
-      { label: "Area", value: Number.isFinite(italy.area) ? italy.area.toLocaleString() + " km²" : "Not available", detail: "Square kilometres" },
-      { label: "Languages", value: languages, detail: "Official language data" },
-      { label: "Currency", value: currencies, detail: "National currency" },
-      { label: "Time zones", value: (italy.timezones || []).join(", ") || "Not available", detail: "UTC offsets" },
-      { label: "Country code", value: italy.cca2 || "Not available", detail: "ISO 3166-1 alpha-2" }
+      { label: "Country", value: italy.name || "Italy", detail: "Country name" },
+      { label: "Country code", value: italy.id || "Not available", detail: "ISO 3-letter code" },
+      { label: "ISO alpha-2", value: italy.iso2Code || "Not available", detail: "ISO 2-letter code" },
+      { label: "Capital", value: italy.capitalCity || "Not available", detail: "Capital city" },
+      { label: "Region", value: italy.region?.value || "Not available", detail: "World Bank region" },
+      { label: "Administrative region", value: italy.adminregion?.value || "Not applicable", detail: "Administrative classification" },
+      { label: "Income level", value: italy.incomeLevel?.value || "Not available", detail: "World Bank income group" },
+      { label: "Lending type", value: italy.lendingType?.value || "Not available", detail: "World Bank lending category" },
+      { label: "Longitude", value: italy.longitude || "Not available", detail: "Capital coordinates" },
+      { label: "Latitude", value: italy.latitude || "Not available", detail: "Capital coordinates" }
     ];
 
     italyFactsGrid.innerHTML = facts.map(fact =>
@@ -379,11 +372,11 @@ async function loadItalyFacts() {
       '</article>'
     ).join("");
 
-    italyFactsStatus.textContent = "Italy facts loaded successfully from REST Countries.";
+    italyFactsStatus.textContent = "Italy facts loaded successfully from the World Bank.";
   } catch (error) {
     console.error("Could not load Italy country facts.", error);
     italyFactsStatus.textContent = "Country information is temporarily unavailable. Please try again.";
-    italyFactsGrid.innerHTML = '<p class="italy-facts-placeholder">The live data could not be loaded. Use the refresh button to try again.</p>';
+    italyFactsGrid.innerHTML = '<p class="italy-facts-placeholder">The live data could not be loaded. Please try again in a moment.</p>';
   } finally {
     if (refreshItalyFactsButton) refreshItalyFactsButton.disabled = false;
   }
